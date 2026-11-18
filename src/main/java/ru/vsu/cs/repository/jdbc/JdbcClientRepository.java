@@ -24,11 +24,6 @@ public class JdbcClientRepository implements ClientRepository {
             RETURNING id
             """;
     private static final String DELETE_BY_ID_SQL = "DELETE FROM clients WHERE id = ?";
-    private static final String UPDATE_SQL = """
-            UPDATE clients
-            SET name = ?, phone = ?
-            WHERE id = ?
-            """;
 
     private final ConnectionProvider connectionProvider;
 
@@ -45,12 +40,7 @@ public class JdbcClientRepository implements ClientRepository {
              ResultSet result = statement.executeQuery(FIND_ALL_SQL)) {
 
             while (result.next()) {
-                Client client = new Client(
-                        result.getLong("id"),
-                        result.getString("name"),
-                        result.getString("phone")
-                );
-                clients.add(client);
+                clients.add(readClient(result));
             }
 
             return clients;
@@ -69,12 +59,7 @@ public class JdbcClientRepository implements ClientRepository {
 
             try (ResultSet result = statement.executeQuery()) {
                 if (result.next()) {
-                    Client client = new Client(
-                            result.getLong("id"),
-                            result.getString("name"),
-                            result.getString("phone")
-                    );
-                    return Optional.of(client);
+                    return Optional.of(readClient(result));
                 }
 
                 return Optional.empty();
@@ -125,24 +110,11 @@ public class JdbcClientRepository implements ClientRepository {
         }
     }
 
-    @Override
-    public void update(Client client) {
-        try (Connection connection = connectionProvider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(UPDATE_SQL)) {
-
-            statement.setString(1, client.getName());
-            statement.setString(2, client.getPhone());
-            statement.setLong(3, client.getId());
-
-            int updatedRows = statement.executeUpdate();
-
-            if (updatedRows == 0) {
-                throw new IllegalStateException(
-                        "Клиент не найден: " + client.getId());
-            }
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Не удалось обновить клиента в базе данных", e);
-        }
+    private Client readClient(ResultSet result) throws SQLException {
+        return new Client(
+                result.getLong("id"),
+                result.getString("name"),
+                result.getString("phone")
+        );
     }
 }

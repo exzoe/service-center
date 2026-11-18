@@ -8,8 +8,6 @@ import java.util.Optional;
 public interface ClientRepository {
     Client create(String name, String phone);
 
-    void update(Client client);
-
     Optional<Client> findById(long id);
 
     List<Client> findAll();

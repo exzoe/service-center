@@ -3,7 +3,6 @@ WORKDIR /build
 
 COPY gradlew build.gradle settings.gradle ./
 COPY gradle ./gradle
-RUN chmod +x gradlew
 COPY src ./src
 RUN ./gradlew --no-daemon test installDist
 

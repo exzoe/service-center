@@ -90,24 +90,7 @@ public class JdbcRepairOrderRepository implements RepairOrderRepository {
              ResultSet result = statement.executeQuery(FIND_ALL_SQL)) {
 
             while (result.next()) {
-                Client client = new Client(
-                        result.getLong("client_id"),
-                        result.getString("name"),
-                        result.getString("phone")
-                );
-
-                RepairOrder order = new RepairOrder(
-                        result.getLong("id"),
-                        client,
-                        result.getString("device"),
-                        result.getString("problem_description")
-                );
-
-                order.setStatus(
-                        RepairStatus.valueOf(result.getString("status"))
-                );
-
-                orders.add(order);
+                orders.add(readOrder(result));
             }
 
             return orders;
@@ -126,22 +109,7 @@ public class JdbcRepairOrderRepository implements RepairOrderRepository {
 
             try (ResultSet result = statement.executeQuery()) {
                 if (result.next()) {
-                    Client client = new Client(
-                            result.getLong("client_id"),
-                            result.getString("name"),
-                            result.getString("phone")
-                    );
-
-                    RepairOrder order = new RepairOrder(
-                            result.getLong("id"),
-                            client,
-                            result.getString("device"),
-                            result.getString("problem_description")
-                    );
-
-                    order.setStatus(RepairStatus.valueOf(result.getString("status")));
-
-                    return Optional.of(order);
+                    return Optional.of(readOrder(result));
                 }
 
                 return Optional.empty();
@@ -150,6 +118,22 @@ public class JdbcRepairOrderRepository implements RepairOrderRepository {
             throw new IllegalStateException(
                     "Не удалось найти заявку в базе данных", e);
         }
+    }
+
+    private RepairOrder readOrder(ResultSet result) throws SQLException {
+        Client client = new Client(
+                result.getLong("client_id"),
+                result.getString("name"),
+                result.getString("phone")
+        );
+        RepairOrder order = new RepairOrder(
+                result.getLong("id"),
+                client,
+                result.getString("device"),
+                result.getString("problem_description")
+        );
+        order.setStatus(RepairStatus.valueOf(result.getString("status")));
+        return order;
     }
 
     @Override

@@ -22,16 +22,6 @@ public class InMemoryClientRepository implements ClientRepository {
     }
 
     @Override
-    public void update(Client client) {
-        if (!clients.containsKey(client.getId())) {
-            throw new IllegalStateException(
-                    "Клиент не найден: " + client.getId());
-        }
-
-        clients.put(client.getId(), client);
-    }
-
-    @Override
     public Optional<Client> findById(long id) {
         return Optional.ofNullable(clients.get(id));
     }
