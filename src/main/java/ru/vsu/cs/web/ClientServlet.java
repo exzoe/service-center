@@ -23,12 +23,6 @@ public class ClientServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
         request.setCharacterEncoding("UTF-8");
-        if (!"create".equals(request.getParameter("action"))) {
-            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            showPage(request, response, "Проверьте действие.");
-            return;
-        }
-
         try {
             clientService.createClient(request.getParameter("name"), request.getParameter("phone"));
             response.sendRedirect("/clients");

@@ -4,22 +4,18 @@ import org.apache.catalina.Context;
 import org.apache.catalina.startup.Tomcat;
 import ru.vsu.cs.factory.ServiceFactory;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-
 public class WebMain {
     public static void main(String[] args) throws Exception {
-        Tomcat tomcat = createServer(ServiceFactory.create(), 8080,
-                Files.createTempDirectory("service-center-"));
+        Tomcat tomcat = createServer(ServiceFactory.create(), 8080);
         tomcat.start();
         System.out.println("Сервисный центр: http://localhost:8080");
         tomcat.getServer().await();
     }
 
-    static Tomcat createServer(ServiceFactory.Services services, int port, Path directory) {
+    static Tomcat createServer(ServiceFactory.Services services, int port) {
         Tomcat tomcat = new Tomcat();
+        tomcat.setBaseDir("build/tomcat");
         tomcat.setPort(port);
-        tomcat.setBaseDir(directory.toString());
         tomcat.getConnector();
 
         Context context = tomcat.addContext("", null);

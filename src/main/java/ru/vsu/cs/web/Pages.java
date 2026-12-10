@@ -61,7 +61,6 @@ final class Pages {
                 <section>
                     <h2>Добавить клиента</h2>
                     <form method="post" action="/clients" class="fields">
-                        <input type="hidden" name="action" value="create">
                         <label for="name">Имя</label>
                         <input id="name" name="name" autocomplete="name" required value="%s">
                         <label for="phone">Телефон</label>
