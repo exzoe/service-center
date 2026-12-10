@@ -16,10 +16,6 @@ public class ConsoleHelper {
         this.scanner = scanner;
     }
 
-    public boolean hasNextLine() {
-        return scanner.hasNextLine();
-    }
-
     public String readLine(String prompt) {
         System.out.println(prompt);
         return scanner.nextLine();

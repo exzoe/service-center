@@ -21,7 +21,7 @@ public class RepairOrderService {
         this.repairOrderRepository = repairOrderRepository;
     }
 
-    private RepairOrder orderFindById(long orderId) {
+    private RepairOrder findOrderById(long orderId) {
         return repairOrderRepository.findById(orderId)
                 .orElseThrow(() -> new AppException(
                         ErrorCode.NOT_FOUND, "Заявка не найдена: ID " + orderId));
@@ -37,27 +37,23 @@ public class RepairOrderService {
         return repairOrderRepository.create(client, device, problemDescription);
     }
 
-    public RepairOrder changeOrderStatus(long orderId, RepairStatus newStatus) {
-        RepairOrder order = orderFindById(orderId);
-        checkStatusTransition(order.getStatus(), newStatus);
-        order.setStatus(newStatus);
-        repairOrderRepository.update(order);
-        return order;
+    public void changeOrderStatus(long orderId, RepairStatus newStatus) {
+        RepairStatus currentStatus = findOrderById(orderId).getStatus();
+        checkStatusTransition(currentStatus, newStatus);
+        if (!repairOrderRepository.updateStatus(orderId, currentStatus, newStatus)) {
+            throw orderChanged();
+        }
     }
 
     private void checkStatusTransition(RepairStatus currentStatus, RepairStatus newStatus) {
         if (newStatus == null) {
             throw new AppException(ErrorCode.VALIDATION, "Новый статус не должен быть null");
         }
-        boolean allowed = switch (currentStatus) {
-            case NEW -> newStatus == RepairStatus.DIAGNOSTICS || newStatus == RepairStatus.CANCELLED;
-            case DIAGNOSTICS -> newStatus == RepairStatus.IN_REPAIR || newStatus == RepairStatus.CANCELLED;
-            case IN_REPAIR -> newStatus == RepairStatus.READY;
-            case READY -> newStatus == RepairStatus.CLOSED;
-            case CLOSED, CANCELLED -> throw new AppException(
-                    ErrorCode.BUSINESS_RULE, "Нельзя изменить статус завершённой заявки");
-        };
-        if (!allowed) {
+        List<RepairStatus> nextStatuses = currentStatus.nextStatuses();
+        if (nextStatuses.isEmpty()) {
+            throw new AppException(ErrorCode.BUSINESS_RULE, "Нельзя изменить статус завершённой заявки");
+        }
+        if (!nextStatuses.contains(newStatus)) {
             throw new AppException(ErrorCode.BUSINESS_RULE,
                     "Недопустимый переход: " + currentStatus + " -> " + newStatus);
         }
@@ -82,21 +78,28 @@ public class RepairOrderService {
     }
 
     public void deleteOrder(long orderId) {
-        RepairOrder order = orderFindById(orderId);
+        RepairOrder order = findOrderById(orderId);
         if (order.getStatus() != RepairStatus.NEW) {
             throw new AppException(ErrorCode.BUSINESS_RULE, "Удалить можно только новую заявку");
         }
-        repairOrderRepository.deleteById(orderId);
+        if (!repairOrderRepository.deleteNewOrder(orderId)) {
+            throw orderChanged();
+        }
     }
 
-    public RepairOrder updateOrder(long orderId, String device, String problemDescription) {
-        RepairOrder order = orderFindById(orderId);
+    public void updateOrder(long orderId, String device, String problemDescription) {
+        RepairOrder order = findOrderById(orderId);
         if (order.getStatus() != RepairStatus.NEW) {
             throw new AppException(ErrorCode.BUSINESS_RULE, "Менять описание можно только у новых заявок");
         }
         InputValidator.validateOrderDetails(device, problemDescription);
-        order.updateDetails(device, problemDescription);
-        repairOrderRepository.update(order);
-        return order;
+        if (!repairOrderRepository.updateNewOrderDetails(orderId, device, problemDescription)) {
+            throw orderChanged();
+        }
+    }
+
+    private AppException orderChanged() {
+        return new AppException(ErrorCode.BUSINESS_RULE,
+                "Заявка была изменена или удалена. Обновите список и повторите действие.");
     }
 }

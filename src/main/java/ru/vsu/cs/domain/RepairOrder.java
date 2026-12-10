@@ -2,7 +2,7 @@ package ru.vsu.cs.domain;
 
 public class RepairOrder {
     private final Long id;
-    private Client client;
+    private final Client client;
     private String device;
     private String problemDescription;
     private RepairStatus status;

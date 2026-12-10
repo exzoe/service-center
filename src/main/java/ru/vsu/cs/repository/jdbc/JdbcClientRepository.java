@@ -23,7 +23,6 @@ public class JdbcClientRepository implements ClientRepository {
             VALUES (?, ?)
             RETURNING id
             """;
-    private static final String DELETE_BY_ID_SQL = "DELETE FROM clients WHERE id = ?";
 
     private final ConnectionProvider connectionProvider;
 
@@ -93,20 +92,6 @@ public class JdbcClientRepository implements ClientRepository {
         } catch (SQLException e) {
             throw new IllegalStateException(
                     "Не удалось создать клиента в базе данных", e);
-        }
-    }
-
-    @Override
-    public boolean deleteById(long id) {
-        try (Connection connection = connectionProvider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(DELETE_BY_ID_SQL)) {
-
-            statement.setLong(1, id);
-
-            return statement.executeUpdate() > 0;
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Не удалось удалить клиента из базы данных", e);
         }
     }
 

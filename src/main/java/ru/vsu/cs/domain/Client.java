@@ -2,8 +2,8 @@ package ru.vsu.cs.domain;
 
 public class Client {
     private final long id;
-    private String name;
-    private String phone;
+    private final String name;
+    private final String phone;
 
     public Client(long id, String name, String phone) {
         this.id = id;

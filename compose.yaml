@@ -24,8 +24,8 @@ services:
       DB_URL: jdbc:postgresql://db:5432/service_center
       DB_USER: service_user
       DB_PASSWORD: study_pass
-    stdin_open: true
-    tty: true
+    ports:
+      - "127.0.0.1:8080:8080"
 
 volumes:
   postgres-data:

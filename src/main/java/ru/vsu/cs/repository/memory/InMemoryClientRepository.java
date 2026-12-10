@@ -30,13 +30,4 @@ public class InMemoryClientRepository implements ClientRepository {
     public List<Client> findAll() {
         return new ArrayList<>(clients.values());
     }
-
-    @Override
-    public boolean deleteById(long id) {
-        if (clients.containsKey(id)) {
-            clients.remove(id);
-            return true;
-        }
-        return false;
-    }
 }
