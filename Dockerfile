@@ -8,6 +8,5 @@ RUN ./gradlew test installDist
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-ENV LANG=C.UTF-8
 COPY --from=build /build/build/install/service-center/ ./
 ENTRYPOINT ["/app/bin/service-center"]
