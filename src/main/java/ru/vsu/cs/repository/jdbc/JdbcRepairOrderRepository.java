@@ -22,28 +22,24 @@ public class JdbcRepairOrderRepository implements RepairOrderRepository {
             VALUES (?, ?, ?)
             RETURNING id
             """;
-    private static final String FIND_ALL_SQL = """
+    private static final String SELECT_SQL = """
             SELECT o.id, o.client_id, o.device,
                    o.problem_description, o.status,
                    c.name, c.phone
             FROM repair_orders o
             JOIN clients c ON o.client_id = c.id
-            ORDER BY o.id
             """;
-    private static final String FIND_BY_ID_SQL = """
-            SELECT o.id, o.client_id, o.device,
-                   o.problem_description, o.status,
-                   c.name, c.phone
-            FROM repair_orders o
-            JOIN clients c ON o.client_id = c.id
-            WHERE o.id = ?
-            """;
-    private static final String UPDATE_SQL = """
+    private static final String FIND_ALL_SQL = SELECT_SQL + "ORDER BY o.id";
+    private static final String FIND_BY_ID_SQL = SELECT_SQL + "WHERE o.id = ?";
+    private static final String UPDATE_STATUS_SQL =
+            "UPDATE repair_orders SET status = ? WHERE id = ? AND status = ?";
+    private static final String UPDATE_DETAILS_SQL = """
             UPDATE repair_orders
-            SET device = ?, problem_description = ?, status = ?
-            WHERE id = ?
+            SET device = ?, problem_description = ?
+            WHERE id = ? AND status = 'NEW'
             """;
-    private static final String DELETE_BY_ID_SQL = "DELETE FROM repair_orders WHERE id = ?";
+    private static final String DELETE_NEW_ORDER_SQL =
+            "DELETE FROM repair_orders WHERE id = ? AND status = 'NEW'";
 
     private final ConnectionProvider connectionProvider;
 
@@ -137,31 +133,37 @@ public class JdbcRepairOrderRepository implements RepairOrderRepository {
     }
 
     @Override
-    public void update(RepairOrder order) {
+    public boolean updateStatus(long id, RepairStatus expectedStatus, RepairStatus newStatus) {
         try (Connection connection = connectionProvider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(UPDATE_SQL)) {
+             PreparedStatement statement = connection.prepareStatement(UPDATE_STATUS_SQL)) {
 
-            statement.setString(1, order.getDevice());
-            statement.setString(2, order.getProblemDescription());
-            statement.setString(3, order.getStatus().name());
-            statement.setLong(4, order.getId());
-
-            int updatedRows = statement.executeUpdate();
-
-            if (updatedRows == 0) {
-                throw new IllegalStateException(
-                        "Заявка не найдена: " + order.getId());
-            }
+            statement.setString(1, newStatus.name());
+            statement.setLong(2, id);
+            statement.setString(3, expectedStatus.name());
+            return statement.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Не удалось обновить заявку в базе данных", e);
+            throw new IllegalStateException("Не удалось изменить статус заявки в базе данных", e);
         }
     }
 
     @Override
-    public boolean deleteById(long id) {
+    public boolean updateNewOrderDetails(long id, String device, String problemDescription) {
         try (Connection connection = connectionProvider.getConnection();
-             PreparedStatement statement = connection.prepareStatement(DELETE_BY_ID_SQL)) {
+             PreparedStatement statement = connection.prepareStatement(UPDATE_DETAILS_SQL)) {
+
+            statement.setString(1, device);
+            statement.setString(2, problemDescription);
+            statement.setLong(3, id);
+            return statement.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new IllegalStateException("Не удалось обновить описание заявки в базе данных", e);
+        }
+    }
+
+    @Override
+    public boolean deleteNewOrder(long id) {
+        try (Connection connection = connectionProvider.getConnection();
+             PreparedStatement statement = connection.prepareStatement(DELETE_NEW_ORDER_SQL)) {
 
             statement.setLong(1, id);
 

@@ -11,6 +11,4 @@ public interface ClientRepository {
     Optional<Client> findById(long id);
 
     List<Client> findAll();
-
-    boolean deleteById(long id);
 }

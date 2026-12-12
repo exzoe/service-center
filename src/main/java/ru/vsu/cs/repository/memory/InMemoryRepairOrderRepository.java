@@ -1,6 +1,7 @@
 package ru.vsu.cs.repository.memory;
 
 import ru.vsu.cs.domain.RepairOrder;
+import ru.vsu.cs.domain.RepairStatus;
 import ru.vsu.cs.repository.RepairOrderRepository;
 import ru.vsu.cs.domain.Client;
 import ru.vsu.cs.id.IdProvider;
@@ -16,24 +17,32 @@ public class InMemoryRepairOrderRepository implements RepairOrderRepository {
     private final IdProvider idProvider = new IdProvider();
 
     @Override
-    public RepairOrder create(
-            Client client, String device, String problemDescription) {
+    public RepairOrder create(Client client, String device, String problemDescription) {
 
-        RepairOrder order = new RepairOrder(
-                idProvider.nextId(), client, device, problemDescription);
+        RepairOrder order = new RepairOrder(idProvider.nextId(), client, device, problemDescription);
 
         orders.put(order.getId(), order);
         return order;
     }
 
     @Override
-    public void update(RepairOrder order) {
-        if (!orders.containsKey(order.getId())) {
-            throw new IllegalStateException(
-                    "Заявка не найдена: " + order.getId());
+    public boolean updateStatus(long id, RepairStatus expectedStatus, RepairStatus newStatus) {
+        RepairOrder order = orders.get(id);
+        if (order == null || order.getStatus() != expectedStatus) {
+            return false;
         }
+        order.setStatus(newStatus);
+        return true;
+    }
 
-        orders.put(order.getId(), order);
+    @Override
+    public boolean updateNewOrderDetails(long id, String device, String problemDescription) {
+        RepairOrder order = orders.get(id);
+        if (order == null || order.getStatus() != RepairStatus.NEW) {
+            return false;
+        }
+        order.updateDetails(device, problemDescription);
+        return true;
     }
 
     @Override
@@ -47,11 +56,12 @@ public class InMemoryRepairOrderRepository implements RepairOrderRepository {
     }
 
     @Override
-    public boolean deleteById(long id) {
-        if (orders.containsKey(id)) {
-            orders.remove(id);
-            return true;
+    public boolean deleteNewOrder(long id) {
+        RepairOrder order = orders.get(id);
+        if (order == null || order.getStatus() != RepairStatus.NEW) {
+            return false;
         }
-        return false;
+        orders.remove(id);
+        return true;
     }
 }
