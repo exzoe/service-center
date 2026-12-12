@@ -17,18 +17,16 @@ public class InMemoryRepairOrderRepository implements RepairOrderRepository {
     private final IdProvider idProvider = new IdProvider();
 
     @Override
-    public synchronized RepairOrder create(
-            Client client, String device, String problemDescription) {
+    public RepairOrder create(Client client, String device, String problemDescription) {
 
-        RepairOrder order = new RepairOrder(
-                idProvider.nextId(), client, device, problemDescription);
+        RepairOrder order = new RepairOrder(idProvider.nextId(), client, device, problemDescription);
 
         orders.put(order.getId(), order);
         return order;
     }
 
     @Override
-    public synchronized boolean updateStatus(long id, RepairStatus expectedStatus, RepairStatus newStatus) {
+    public boolean updateStatus(long id, RepairStatus expectedStatus, RepairStatus newStatus) {
         RepairOrder order = orders.get(id);
         if (order == null || order.getStatus() != expectedStatus) {
             return false;
@@ -38,7 +36,7 @@ public class InMemoryRepairOrderRepository implements RepairOrderRepository {
     }
 
     @Override
-    public synchronized boolean updateNewOrderDetails(long id, String device, String problemDescription) {
+    public boolean updateNewOrderDetails(long id, String device, String problemDescription) {
         RepairOrder order = orders.get(id);
         if (order == null || order.getStatus() != RepairStatus.NEW) {
             return false;
@@ -48,17 +46,17 @@ public class InMemoryRepairOrderRepository implements RepairOrderRepository {
     }
 
     @Override
-    public synchronized Optional<RepairOrder> findById(long id) {
+    public Optional<RepairOrder> findById(long id) {
         return Optional.ofNullable(orders.get(id));
     }
 
     @Override
-    public synchronized List<RepairOrder> findAll() {
+    public List<RepairOrder> findAll() {
         return new ArrayList<>(orders.values());
     }
 
     @Override
-    public synchronized boolean deleteNewOrder(long id) {
+    public boolean deleteNewOrder(long id) {
         RepairOrder order = orders.get(id);
         if (order == null || order.getStatus() != RepairStatus.NEW) {
             return false;
