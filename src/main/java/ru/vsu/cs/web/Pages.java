@@ -15,75 +15,48 @@ final class Pages {
     }
 
     static void write(HttpServletResponse response, String title, String body) throws IOException {
-        response.setContentType("text/html;charset=UTF-8");
-        String css;
-        try (InputStream input = Pages.class.getResourceAsStream("/web/style.css")) {
+        response.setCharacterEncoding("UTF-8");
+        String layout = readResource("/web/layout.html");
+        String css = readResource("/web/style.css");
+        response.getWriter().print(layout.formatted(css, title, body));
+    }
+
+    private static String readResource(String path) throws IOException {
+        try (InputStream input = Pages.class.getResourceAsStream(path)) {
             if (input == null) {
-                throw new IOException("Файл стилей не найден");
+                throw new IOException("Файл не найден: " + path);
             }
-            css = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
         }
-        response.getWriter().print("""
-                <!doctype html>
-                <html lang="ru">
-                <head>
-                    <meta charset="UTF-8">
-                    <meta name="viewport" content="width=device-width, initial-scale=1">
-                    <title>%s | Сервисный центр</title>
-                    <style>%s</style>
-                </head>
-                <body>
-                    <header>
-                        <p class="site-name">Сервисный центр</p>
-                        <nav aria-label="Основное меню">
-                            <a href="/orders">Заявки</a>
-                            <a href="/clients">Клиенты</a>
-                        </nav>
-                    </header>
-                    <main><h1>%s</h1>%s</main>
-                    <footer>Учёт клиентов и заявок на ремонт</footer>
-                </body>
-                </html>
-                """.formatted(escape(title), css, escape(title), body));
     }
 
-    static void serviceUnavailable(HttpServletResponse response) throws IOException {
-        response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
-        write(response, "Данные временно недоступны", """
-                <p role="alert">Не удалось обратиться к базе данных. Попробуйте открыть страницу позже.</p>
-                <a href="/orders">Вернуться к заявкам</a>
-                """);
-    }
-
-    static String clients(List<Client> clients, String error, String name, String phone) {
+    static String clients(List<Client> clients, String error) {
         StringBuilder html = new StringBuilder(message(error));
         html.append("""
                 <section>
                     <h2>Добавить клиента</h2>
                     <form method="post" action="/clients" class="fields">
                         <label for="name">Имя</label>
-                        <input id="name" name="name" autocomplete="name" required value="%s">
+                        <input id="name" name="name">
                         <label for="phone">Телефон</label>
-                        <input id="phone" name="phone" type="tel" autocomplete="tel" required value="%s">
+                        <input id="phone" name="phone">
                         <button>Добавить клиента</button>
                     </form>
                 </section>
                 <section><h2>Список клиентов</h2>
-                """.formatted(escape(name), escape(phone)));
+                """);
         if (clients.isEmpty()) {
             html.append("<p>Клиентов пока нет. Добавьте первого клиента, чтобы создать заявку.</p>");
         } else {
             html.append("""
-                    <div class="table-wrap" tabindex="0" role="region" aria-label="Клиенты">
-                    <table><thead><tr><th scope="col">ID</th><th scope="col">Имя</th>
-                    <th scope="col">Телефон</th></tr></thead><tbody>
+                    <table><tr><th>ID</th><th>Имя</th><th>Телефон</th></tr>
                     """);
             for (Client client : clients) {
                 html.append("""
                         <tr><td>%d</td><td>%s</td><td>%s</td></tr>
                         """.formatted(client.getId(), escape(client.getName()), escape(client.getPhone())));
             }
-            html.append("</tbody></table></div>");
+            html.append("</table>");
         }
         return html.append("</section>").toString();
     }
@@ -93,13 +66,12 @@ final class Pages {
         StringBuilder html = new StringBuilder(message(error));
         html.append("<section><h2>Создать заявку</h2>");
         if (clients.isEmpty()) {
-            html.append("<p>Сначала <a href=\"/clients\">добавьте клиента</a>.</p>");
+            html.append("<p>Сначала добавьте клиента.</p>");
         } else {
             html.append("""
                     <form method="post" action="/orders" class="fields">
-                        <input type="hidden" name="action" value="create">
                         <label for="client">Клиент</label>
-                        <select id="client" name="clientId" required>
+                        <select id="client" name="clientId">
                     """);
             for (Client client : clients) {
                 html.append("<option value=\"%d\">%d: %s (%s)</option>".formatted(
@@ -108,9 +80,9 @@ final class Pages {
             html.append("""
                         </select>
                         <label for="device">Устройство</label>
-                        <input id="device" name="device" required>
+                        <input id="device" name="device">
                         <label for="problem">Неисправность</label>
-                        <textarea id="problem" name="problem" rows="3" required></textarea>
+                        <textarea id="problem" name="problem"></textarea>
                         <button>Создать заявку</button>
                     </form>
                     """);
@@ -129,10 +101,9 @@ final class Pages {
             html.append(filter == null ? "<p>Заявок пока нет.</p>" : "<p>Заявок с таким статусом нет.</p>");
         } else {
             html.append("""
-                    <div class="table-wrap" tabindex="0" role="region" aria-label="Заявки">
-                    <table class="orders-table"><thead><tr><th scope="col">№</th><th scope="col">Клиент</th>
-                    <th scope="col">Устройство и неисправность</th><th scope="col">Статус</th>
-                    <th scope="col">Действия</th></tr></thead><tbody>
+                    <table><tr><th>№</th><th>Клиент</th>
+                    <th>Устройство и неисправность</th><th>Статус</th>
+                    <th>Действия</th></tr>
                     """);
             for (RepairOrder order : orders) {
                 html.append("""
@@ -142,7 +113,7 @@ final class Pages {
                         escape(order.getDevice()), escape(order.getProblemDescription()),
                         statusLabel(order.getStatus()), orderActions(order)));
             }
-            html.append("</tbody></table></div>");
+            html.append("</table>");
         }
         return html.append("</section>").toString();
     }
@@ -157,8 +128,7 @@ final class Pages {
         StringBuilder html = new StringBuilder();
         if (currentStatus == RepairStatus.NEW) {
             html.append("""
-                    <form method="post" action="/orders">
-                        <input type="hidden" name="action" value="delete">
+                    <form method="post" action="/orders/delete">
                         <input type="hidden" name="id" value="%d">
                         <button class="delete">Удалить заявку №%d</button>
                     </form>
@@ -166,24 +136,22 @@ final class Pages {
         }
         html.append("<details><summary>Заявка №" + id + "</summary>");
         html.append("""
-                <form method="post" action="/orders" class="fields">
-                    <input type="hidden" name="action" value="status">
+                <form method="post" action="/orders/status" class="fields">
                     <input type="hidden" name="id" value="%d">
                     <label for="status-%d">Новый статус</label>
-                    <select id="status-%d" name="status" required>
+                    <select id="status-%d" name="status">
                         <option value="">Выберите статус</option>%s</select>
                     <button>Изменить статус</button>
                 </form>
                 """.formatted(id, id, id, statusOptions(nextStatuses, null)));
         if (currentStatus == RepairStatus.NEW) {
             html.append("""
-                    <form method="post" action="/orders" class="fields">
-                        <input type="hidden" name="action" value="update">
+                    <form method="post" action="/orders/update" class="fields">
                         <input type="hidden" name="id" value="%d">
                         <label for="device-%d">Устройство</label>
-                        <input id="device-%d" name="device" required value="%s">
+                        <input id="device-%d" name="device" value="%s">
                         <label for="problem-%d">Неисправность</label>
-                        <textarea id="problem-%d" name="problem" rows="3" required>%s</textarea>
+                        <textarea id="problem-%d" name="problem">%s</textarea>
                         <button>Сохранить описание</button>
                     </form>
                     """.formatted(id, id, id, escape(order.getDevice()), id, id,
@@ -213,13 +181,10 @@ final class Pages {
     }
 
     private static String message(String error) {
-        return error == null ? "" : "<p class=\"error\" role=\"alert\">" + escape(error) + "</p>";
+        return error == null ? "" : "<p class=\"error\">" + escape(error) + "</p>";
     }
 
     private static String escape(String value) {
-        if (value == null) {
-            return "";
-        }
         return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("\"", "&quot;").replace("'", "&#39;");
     }

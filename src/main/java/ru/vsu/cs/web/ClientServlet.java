@@ -17,7 +17,7 @@ public class ClientServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        showPage(request, response, null);
+        showPage(response, null);
     }
 
     @Override
@@ -27,22 +27,11 @@ public class ClientServlet extends HttpServlet {
             clientService.createClient(request.getParameter("name"), request.getParameter("phone"));
             response.sendRedirect("/clients");
         } catch (AppException e) {
-            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            showPage(request, response, e.getMessage());
-        } catch (IllegalStateException e) {
-            log("Не удалось изменить данные клиента", e);
-            Pages.serviceUnavailable(response);
+            showPage(response, e.getMessage());
         }
     }
 
-    private void showPage(HttpServletRequest request, HttpServletResponse response, String error)
-            throws IOException {
-        try {
-            Pages.write(response, "Клиенты", Pages.clients(clientService.findAllClients(), error,
-                    request.getParameter("name"), request.getParameter("phone")));
-        } catch (IllegalStateException e) {
-            log("Не удалось получить клиентов", e);
-            Pages.serviceUnavailable(response);
-        }
+    private void showPage(HttpServletResponse response, String error) throws IOException {
+        Pages.write(response, "Клиенты", Pages.clients(clientService.findAllClients(), error));
     }
 }

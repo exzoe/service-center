@@ -6,16 +6,15 @@ import ru.vsu.cs.factory.ServiceFactory;
 
 public class WebMain {
     public static void main(String[] args) throws Exception {
-        Tomcat tomcat = createServer(ServiceFactory.create(), 8080);
+        Tomcat tomcat = createServer(ServiceFactory.create());
         tomcat.start();
         System.out.println("Сервисный центр: http://localhost:8080");
         tomcat.getServer().await();
     }
 
-    static Tomcat createServer(ServiceFactory.Services services, int port) {
+    static Tomcat createServer(ServiceFactory.Services services) {
         Tomcat tomcat = new Tomcat();
-        tomcat.setBaseDir("build/tomcat");
-        tomcat.setPort(port);
+        tomcat.setPort(8080);
         tomcat.getConnector();
 
         Context context = tomcat.addContext("", null);
@@ -24,6 +23,9 @@ public class WebMain {
                 services.clientService(), services.repairOrderService()));
         context.addServletMapping("/clients", "clients");
         context.addServletMapping("/orders", "orders");
+        context.addServletMapping("/orders/update", "orders");
+        context.addServletMapping("/orders/status", "orders");
+        context.addServletMapping("/orders/delete", "orders");
         context.addServletMapping("", "orders");
         return tomcat;
     }

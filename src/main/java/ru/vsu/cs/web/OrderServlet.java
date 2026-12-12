@@ -30,38 +30,27 @@ public class OrderServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
         request.setCharacterEncoding("UTF-8");
         try {
-            String action = request.getParameter("action");
-            if (action == null) {
-                throw new IllegalArgumentException();
-            }
-            switch (action) {
-                case "create" -> orderService.createOrder(
+            switch (request.getServletPath()) {
+                case "/orders" -> orderService.createOrder(
                         Long.parseLong(request.getParameter("clientId")),
                         request.getParameter("device"), request.getParameter("problem"));
-                case "update" -> orderService.updateOrder(
+                case "/orders/update" -> orderService.updateOrder(
                         Long.parseLong(request.getParameter("id")),
                         request.getParameter("device"), request.getParameter("problem"));
-                case "status" -> {
-                    String status = request.getParameter("status");
-                    if (status == null) {
-                        throw new IllegalArgumentException();
-                    }
-                    orderService.changeOrderStatus(Long.parseLong(request.getParameter("id")),
-                            RepairStatus.valueOf(status));
+                case "/orders/status" -> orderService.changeOrderStatus(
+                        Long.parseLong(request.getParameter("id")),
+                        RepairStatus.valueOf(request.getParameter("status")));
+                case "/orders/delete" -> orderService.deleteOrder(Long.parseLong(request.getParameter("id")));
+                default -> {
+                    response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                    return;
                 }
-                case "delete" -> orderService.deleteOrder(Long.parseLong(request.getParameter("id")));
-                default -> throw new IllegalArgumentException();
             }
             response.sendRedirect("/orders");
         } catch (AppException e) {
-            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             showPage(request, response, e.getMessage());
         } catch (IllegalArgumentException e) {
-            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             showPage(request, response, "Проверьте номер клиента, заявки и выбранный статус.");
-        } catch (IllegalStateException e) {
-            log("Не удалось изменить заявку", e);
-            Pages.serviceUnavailable(response);
         }
     }
 
@@ -73,18 +62,15 @@ public class OrderServlet extends HttpServlet {
             try {
                 filter = RepairStatus.valueOf(value);
             } catch (IllegalArgumentException e) {
-                response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 error = "Выберите статус из списка.";
             }
         }
-        try {
-            List<RepairOrder> orders = filter == null
-                    ? orderService.findAllOrders() : orderService.findOrdersByStatus(filter);
-            Pages.write(response, "Заявки", Pages.orders(
-                    clientService.findAllClients(), orders, filter, error));
-        } catch (IllegalStateException e) {
-            log("Не удалось получить заявки", e);
-            Pages.serviceUnavailable(response);
+        List<RepairOrder> orders;
+        if (filter == null) {
+            orders = orderService.findAllOrders();
+        } else {
+            orders = orderService.findOrdersByStatus(filter);
         }
+        Pages.write(response, "Заявки", Pages.orders(clientService.findAllClients(), orders, filter, error));
     }
 }
